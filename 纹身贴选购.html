@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>纹身贴选购与配货</title>
+  <style>
+    :root {
+      --primary: #1a1a1a;
+      --accent: #c41e3a;
+      --blue: #2563eb;
+      --success: #16a34a;
+      --bg: #f7f7f7;
+      --card: #ffffff;
+      --border: #e5e5e5;
+      --text: #333;
+      --muted: #888;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      padding-bottom: 160px;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+    .header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .notice {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-size: 0.82rem;
+      margin-bottom: 16px;
+      color: #856404;
+    }
+
+    /* 主布局：左侧选购 + 右侧参考图 */
+    .main-layout {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .left-content {
+      flex: 1;
+      min-width: 0;
+    }
+    .right-ref {
+      width: 140px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 16px;
+    }
+    .ref-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .ref-card img {
+      width: 100%;
+      border-radius: 6px;
+      display: block;
+      cursor: pointer;
+    }
+    .ref-card .ref-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .ref-card .ref-tip {
+      font-size: 0.7rem;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    /* 大图预览 */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.show {
+      display: flex;
+    }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 8px;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      color: white;
+      font-size: 1.8rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .section { margin-bottom: 20px; }
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 10px;
+    }
+    .item {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px 10px;
+      text-align: center;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .item.has-qty {
+      border-color: var(--accent);
+      background: #fff8f8;
+    }
+    .item .content {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.3;
+      min-height: 1.5em;
+      word-break: break-all;
+    }
+    .item .code {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+    }
+    .item.has-qty .code {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .qty-control {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .qty-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #f5f5f5;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      padding: 0;
+    }
+    .qty-btn:active { background: #e0e0e0; }
+    .qty-btn.plus {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    .qty-num {
+      font-size: 0.9rem;
+      font-weight: 700;
+      min-width: 16px;
+      text-align: center;
+    }
+    .item.has-qty .qty-num { color: var(--accent); }
+
+    .footer-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 1px solid var(--border);
+      padding: 12px 16px 16px;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+      z-index: 50;
+    }
+    .selected-info {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      word-break: break-all;
+      max-height: 40px;
+      overflow-y: auto;
+    }
+    .selected-info strong { color: var(--accent); }
+
+    .pack-summary {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      line-height: 1.6;
+      margin-bottom: 12px;
+      word-break: break-all;
+      max-height: 68px;
+      overflow-y: auto;
+    }
+    .pack-summary strong { color: var(--success); }
+    .pack-summary.empty {
+      background: #f8fafc;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .btn-row { display: flex; gap: 8px; }
+    .action-btn {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .action-btn:active { opacity: 0.85; }
+    .btn-clear { background: #f0f0f0; color: var(--text); flex: 0.35; }
+    .btn-pack { background: var(--blue); color: white; }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #222;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; }
+
+    /* 手机端：参考图放到顶部 */
+    @media (max-width: 640px) {
+      .main-layout {
+        flex-direction: column;
+      }
+      .right-ref {
+        width: 100%;
+        position: static;
+        order: -1;
+      }
+      .ref-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px;
+      }
+      .ref-card img {
+        width: 80px;
+        flex-shrink: 0;
+      }
+      .ref-card .ref-text {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>纹身贴选购</h1>
+    <p>点击 + / − 调整数量 · 自动生成清单</p>
+  </div>
+
+  <div class="notice">
+    选择完成后，点击底部按钮复制清单，然后联系客服备注即可。
+  </div>
+
+  <div class="main-layout">
+    <!-- 左侧选购区域 -->
+    <div class="left-content">
+      <div class="section">
+        <div class="section-title">文字组合</div>
+        <div class="grid" id="textGrid"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">图案 / 印章</div>
+        <div class="grid" id="stampGrid"></div>
+      </div>
+    </div>
+
+    <!-- 右侧参考图 -->
+    <div class="right-ref">
+      <div class="ref-card" onclick="openLightbox()">
+        <img src="reference.jpg" alt="参考图">
+        <div class="ref-text">
+          <div class="ref-label">完整参考图</div>
+          <div class="ref-tip">点击放大</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 大图预览 -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <span class="lightbox-close">&times;</span>
+    <img src="reference.jpg" alt="参考图大图">
+  </div>
+
+  <div class="footer-bar">
+    <div class="selected-info" id="selectedInfo">尚未选择任何项目</div>
+
+    <div class="pack-summary empty" id="packSummary">
+      选择后这里会自动显示按字母排序的数量
+    </div>
+
+    <div class="btn-row">
+      <button class="action-btn btn-clear" onclick="clearAll()">清空</button>
+      <button class="action-btn btn-pack" onclick="copyPack()">点此复制后联系客服备注</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const textItems = [
+      { content: "骚狗", code: "AB" },
+      { content: "骚逼", code: "AG" },
+      { content: "骚货", code: "AI" },
+      { content: "狗奴", code: "BE" },
+      { content: "狗屌", code: "BH" },
+      { content: "狗逼", code: "BG" },
+      { content: "锁奴", code: "CE" },
+      { content: "锁狗", code: "CB" },
+      { content: "锁屌", code: "CH" },
+      { content: "锁废", code: "CA" },
+      { content: "傻狗", code: "FB" },
+      { content: "傻逼", code: "FG" },
+      { content: "贱逼", code: "DG" },
+      { content: "贱狗", code: "DB" },
+      { content: "贱货", code: "DI" },
+      { content: "贱畜", code: "DJ" },
+      { content: "畜牲", code: "JK" },
+      { content: "废屌", code: "OH" },
+      { content: "性奴", code: "ME" },
+      { content: "犬奴", code: "TE" },
+      { content: "厕奴", code: "NE" },
+      { content: "母狗", code: "LB" },
+      { content: "欠操", code: "P" },
+      { content: "尿壶", code: "Q" },
+      { content: "人型犬", code: "RST" },
+      { content: "肉便器", code: "U" }
+    ];
+
+    const stamps = [
+      { content: "爪印", code: "V" },
+      { content: "FUCK ME", code: "W" },
+      { content: "禁止射精", code: "X" },
+      { content: "主人玩物", code: "Y" },
+      { content: "合格证", code: "Z" }
+    ];
+
+    const qtyMap = {};
+
+    function getQty(code) {
+      return qtyMap[code] || 0;
+    }
+
+    function changeQty(code, delta) {
+      const current = getQty(code);
+      const next = Math.max(0, current + delta);
+      if (next === 0) delete qtyMap[code];
+      else qtyMap[code] = next;
+      render();
+    }
+
+    function renderItem(item) {
+      const q = getQty(item.code);
+      const has = q > 0;
+      return `
+        <div class="item ${has ? 'has-qty' : ''}">
+          <div class="content">${item.content}</div>
+          <div class="code">${item.code}</div>
+          <div class="qty-control">
+            <button class="qty-btn" onclick="changeQty('${item.code}', -1)">−</button>
+            <span class="qty-num">${q}</span>
+            <button class="qty-btn plus" onclick="changeQty('${item.code}', 1)">+</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      document.getElementById("textGrid").innerHTML = textItems.map(renderItem).join("");
+      document.getElementById("stampGrid").innerHTML = stamps.map(renderItem).join("");
+      updateBottom();
+    }
+
+    function calcLetterCount() {
+      const count = {};
+      for (let i = 0; i < 26; i++) {
+        count[String.fromCharCode(65 + i)] = 0;
+      }
+
+      Object.keys(qtyMap).forEach(code => {
+        const times = qtyMap[code];
+        const normalized = code.replace(/²/g, '2').toUpperCase();
+        const letters = normalized.match(/[A-Z]/g) || [];
+        letters.forEach(L => {
+          if (count.hasOwnProperty(L)) count[L] += times;
+        });
+      });
+
+      return count;
+    }
+
+    function updateBottom() {
+      const info = document.getElementById("selectedInfo");
+      const summary = document.getElementById("packSummary");
+
+      const entries = Object.keys(qtyMap);
+      if (entries.length === 0) {
+        info.innerHTML = "尚未选择任何项目";
+        summary.className = "pack-summary empty";
+        summary.innerHTML = "选择后这里会自动显示按字母排序的数量";
+        return;
+      }
+
+      const allItems = [...textItems, ...stamps];
+      const selectedTexts = entries.map(code => {
+        const item = allItems.find(i => i.code === code);
+        const name = item ? item.content : code;
+        return `${name}×${qtyMap[code]}`;
+      });
+      info.innerHTML = `已选 <strong>${entries.length}</strong> 款：${selectedTexts.join("、")}`;
+
+      const count = calcLetterCount();
+      const lines = [];
+      for (let i = 0; i < 26; i++) {
+        const L = String.fromCharCode(65 + i);
+        if (count[L] > 0) lines.push(`${L}×${count[L]}`);
+      }
+
+      summary.className = "pack-summary";
+      summary.innerHTML = `<strong>清单：</strong>${lines.join("　")}`;
+    }
+
+    function clearAll() {
+      Object.keys(qtyMap).forEach(k => delete qtyMap[k]);
+      render();
+    }
+
+    function copyPack() {
+      const entries = Object.keys(qtyMap);
+      if (entries.length === 0) {
+        showToast("请先选择项目");
+        return;
+      }
+      const count = calcLetterCount();
+      const lines = [];
+      for (let i = 0; i < 26; i++) {
+        const L = String.fromCharCode(65 + i);
+        if (count[L] > 0) lines.push(`${L} × ${count[L]}`);
+      }
+      const text = lines.join("　");
+      copyText(text);
+      showToast("已复制，请联系客服备注");
+    }
+
+    function copyText(str) {
+      navigator.clipboard.writeText(str).catch(() => {
+        const ta = document.createElement("textarea");
+        ta.value = str;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function openLightbox() {
+      document.getElementById("lightbox").classList.add("show");
+    }
+    function closeLightbox() {
+      document.getElementById("lightbox").classList.remove("show");
+    }
+
+    render();
+  </script>
+</body>
+</html>
